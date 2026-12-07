@@ -1,73 +1,86 @@
-import streamlit as st #type:ignore
-from src.components.header import header_dashboard
-from src.database.db import get_student_subjects,get_student_attendance,unenroll_student_to_subject
-from src.components import subject_card
+from collections import Counter
+
+import pandas as pd
+import streamlit as st
+
 from src.components.enroll_dialog import enroll_dialog
 from src.components.subject_card import subject_card
-from src.components.auto_enroll_dialog import auto_enroll_dialog
+from src.database.db import get_student_attendance, get_student_subjects, unenroll_student_to_subject
+from src.ui.dashboard import dashboard_header, dashboard_metrics
 
-import time
 
 def student_dashboard():
-    
-    student_data = st.session_state.student_data
-    student_id=student_data['student_id']
-    c1, c2 = st.columns ([8,4], vertical_alignment='center', gap='xlarge')
-    with c1:
-        header_dashboard()
-    with c2:
-        if st.button("Logout", type='secondary', key='loginbackbtn', shortcut="control+backspace"):
-            st.session_state ['is_logged_in'] = False
-            del st.session_state.student_data
-            st.rerun()
+    student = st.session_state.student_data
+    student_id = student["student_id"]
+    dashboard_header("Student", student.get("name"), logout_student)
 
-    st.space()
+    with st.spinner("Loading your attendance"):
+        subjects = [row["subjects"] for row in get_student_subjects(student_id) if row.get("subjects")]
+        logs = get_student_attendance(student_id)
 
-    c1,c2=st.columns(2)
-    with c1:
-        st.subheader("Your Enrolled Subjects")
-    with c2:
-        if st.button('Enroll in Subject',type='primary',width='stretch'):
-            enroll_dialog()
-    
-            
-    st.divider()
-    logs={}
-    with st.spinner("Loading Your Enrolled Subjects.."):
-        subjects=get_student_subjects(student_id)
-        logs=get_student_attendance(student_id)
+    sessions = Counter(log["subject_id"] for log in logs)
+    attended = Counter(log["subject_id"] for log in logs if log.get("is_present"))
+    presence = attended.total()
+    dashboard_metrics([
+        ("menu_book", "Enrolled subjects", len(subjects)),
+        ("event_available", "Sessions attended", f"{presence} / {len(logs)}"),
+        ("monitoring", "Attendance rate", f"{presence / len(logs):.0%}" if logs else "—"),
+    ])
+
+    heading, action = st.columns([3, 2], vertical_alignment="center")
+    heading.subheader("Your subjects")
+    if action.button(
+        "Enroll in Subject", type="primary", icon=":material/add:", width="stretch",
+        disabled=bool(st.query_params.get("join-code")),
+    ):
+        enroll_dialog()
+
+    if not subjects:
+        st.info("Join your first subject with a code or QR link from your teacher.")
+    else:
+        columns = st.columns(2)
+        for index, subject in enumerate(subjects):
+            subject_id = subject["subject_id"]
+            total, present = sessions[subject_id], attended[subject_id]
+            with columns[index % 2]:
+                subject_card(
+                    subject["name"], subject["subject_code"], subject["section"],
+                    [("sessions", total), ("attended", present)],
+                    lambda: unenroll_action(student_id, subject_id),
+                    subject_id=subject_id,
+                    progress=round(100 * present / total) if total else None,
+                )
+
+    st.subheader("Recent attendance")
+    if not logs:
+        st.caption("Attendance will appear here after your teacher saves a session.")
+        return
+
+    records = pd.DataFrame([
+        {
+            "Subject": (log.get("subjects") or {}).get("name", "Unknown subject"),
+            "Recorded": log.get("timestamp"),
+            "Status": "Present" if log.get("is_present") else "Absent",
+        }
+        for log in logs
+    ])
+    records["Recorded"] = pd.to_datetime(records["Recorded"], format="ISO8601", utc=True, errors="coerce")
+    st.dataframe(
+        records.sort_values("Recorded", ascending=False).head(10),
+        hide_index=True,
+        width="stretch",
+        column_config={"Recorded": st.column_config.DatetimeColumn("Recorded (UTC)", format="DD MMM YYYY, HH:mm")},
+    )
 
 
-    stats_map={}
-    for log in logs:
-        sid=log['subject_id']
-        if sid not in stats_map:
-            stats_map[sid]={'total':0,'attended':0}
-        stats_map[sid]['total']+=1
+def unenroll_action(student_id, subject_id):
+    if st.button("Unenroll This Course", key=f"unenroll_{subject_id}"):
+        unenroll_student_to_subject(student_id, subject_id)
+        st.toast("Unenrolled")
+        st.rerun()
 
-        if log.get('is_present'):
-            stats_map[sid]['attended']+=1
 
-    cols=st.columns(2)
-    for  i ,sub_node in enumerate(subjects):
-        sub=sub_node['subjects']
-        sid=sub['subject_id']
-        stats=stats_map.get(sid,{'total':0,
-                                 'attended':0})
-        
-        def unenroll_btn():
-            if st.button("Unenroll This Course",width='content', key=f"unenroll_{sid}"):
-                unenroll_student_to_subject(student_id,sid)
-                st.toast('Unenroll Successfully')
-                st.rerun()
-
-                
-        with cols[i%2]:
-            subject_card(name=sub['name'],
-                         code=sub['subject_code'],
-                         section=sub['section'],
-                         stats=[
-                             ('🗓️','Total',stats['total']),
-                             ('✔️','Attended',stats['attended']),
-                         ],
-                        footer_callback=unenroll_btn)
+def logout_student():
+    st.query_params.pop("join-code", None)
+    st.session_state.is_logged_in = False
+    del st.session_state.student_data

@@ -1,34 +1,44 @@
 import streamlit as st # type: ignore
-from src.database.db import create_subject
-from src.database.db import supabase
-@st.dialog("Create New Subject")
-def create_subject_dialog(teacher_id):  
-    st.write("Enter the Details of new Subject")
-    sub_id=st.text_input("Subjects Code :",placeholder='CS40101').upper()
-    sub_name=st.text_input("Subject Name :",placeholder='English').upper()
-    sub_section=st.text_input("Section :",placeholder='A').upper()
+from postgrest.exceptions import APIError
+
+from src.database.db import create_subject, missing_attendance_session_column, supabase
 
 
-    if st.button("Create Subject Now", type="primary"):
-        if sub_id and sub_name and sub_section:
-            try:
-                create_subject(sub_id,sub_name,sub_section,teacher_id)
-                st.toast("Subject is Created Successfully")
-                st.rerun()
-            except Exception as E:
-                st.error(f"Error : {str(E)}")
+@st.dialog("Create a subject")
+def create_subject_dialog(teacher_id):
+    with st.form("create_subject"):
+        name = st.text_input("Subject name", placeholder="English")
+        code = st.text_input("Subject code", placeholder="ENG101")
+        section = st.text_input("Section", placeholder="A")
+        submitted = st.form_submit_button("Create subject", type="primary")
+
+    if not submitted:
+        return
+    if not all(value.strip() for value in (name, code, section)):
+        st.warning("Enter a subject name, code, and section.")
+        return
+    try:
+        create_subject(code.strip().upper(), name.strip().upper(), section.strip().upper(), teacher_id)
+    except APIError as error:
+        if error.code == "23505":
+            st.error("This subject code is already in use. Choose another code.")
         else:
-            st.warning('Please fill all the fields')
+            st.error("The subject could not be saved. Please try again.")
+        return
+    st.toast("Subject created")
+    st.rerun()
+
 
 def get_teacher_subject(teacher_id):
-    response = (
-        supabase.table("subjects")
-        .select(
-            "*, subject_students(count), attendance_logs(timestamp)"
-        )
-        .eq("teacher_id", teacher_id)
-        .execute()
-    )
+    table = supabase.table("subjects")
+    try:
+        response = (table.select("*, subject_students(count), attendance_logs(session_id,timestamp)")
+                    .eq("teacher_id", teacher_id).execute())
+    except APIError as error:
+        if not missing_attendance_session_column(error):
+            raise
+        response = (table.select("*, subject_students(count), attendance_logs(timestamp)")
+                    .eq("teacher_id", teacher_id).execute())
 
     subjects = response.data
 
@@ -44,9 +54,9 @@ def get_teacher_subject(teacher_id):
 
         unique_sessions = len(
             {
-                log.get("timestamp")
+                log.get("session_id") or log.get("timestamp")
                 for log in attendance
-                if log.get("timestamp")
+                if log.get("session_id") or log.get("timestamp")
             }
         )
 

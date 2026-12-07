@@ -1,45 +1,38 @@
-import streamlit as st #type:ignore
-from src.database.db import enroll_student_to_subject
-from src.database.instance_db import supabase
-import time
+import streamlit as st
 
-@st.dialog("Quick Enrollment")
+from src.database.db import enroll_student_to_subject, find_join_subject, get_student_subjects
+
+
+def clear_join_code():
+    st.query_params.pop("join-code", None)
+
+
+@st.dialog("Quick Enrollment", on_dismiss=clear_join_code)
 def auto_enroll_dialog(subject_code):
-
-    student_id=st.session_state.student_data['student_id']
-
-    res=supabase.table('subjects').select('subject_id,name').eq('subject_code',subject_code).execute()
-    if not res:
-        st.error("Subject Code is Not Found")
-        if st.button('Close'):
-            st.query_params.clear()
+    student_id = st.session_state.student_data["student_id"]
+    subject = find_join_subject(subject_code)
+    if subject is None:
+        st.error("Subject code not found or ambiguous. Ask your teacher for the current code.")
+        if st.button("Close"):
+            clear_join_code()
             st.rerun()
-            # return
-    subject=res.data[0]
-    check=supabase.table('subject_students').select('*').eq('subject_id',subject['subject_id']).eq('student_id',student_id).execute()
+        return
 
-    if check.data:
-        st.info("Your are Already Enrolled")
+    subject_id = subject["subject_id"]
+    if any(row["subject_id"] == subject_id for row in get_student_subjects(student_id)):
+        st.info("You are already enrolled.")
         if st.button("Got It"):
-            st.query_params.clear()
+            clear_join_code()
             st.rerun()
-    else:
-        st.markdown(f"Would you like to enroll in **{subject['name']}**?")
+        return
 
-        col1,col2=st.columns(2)
-        with col1:
-            if st.button('NO'):
-                st.query_params.clear()
-                st.rerun()
-        with col2:
-            state=0
-            if st.button("Yes",type='primary',width="stretch"):
-                enroll_student_to_subject(student_id,subject['subject_id'])
-                state=1
-        if state==1:
-            st.success("Joined Successfully")
-            st.query_params.clear()
-            time.sleep(1)
-            st.rerun()
-
-
+    st.write(f"Would you like to enroll in {subject['name']}?")
+    cancel, confirm = st.columns(2)
+    if cancel.button("No"):
+        clear_join_code()
+        st.rerun()
+    if confirm.button("Yes", type="primary"):
+        enroll_student_to_subject(student_id, subject_id)
+        clear_join_code()
+        st.toast("Joined successfully")
+        st.rerun()

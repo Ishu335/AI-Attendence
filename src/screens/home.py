@@ -1,103 +1,38 @@
-import streamlit as st #type:ignore
-from PIL import Image
-from src.components.header import header_home
-from src.components.footer import footer_home
-from src.ui.base_layout import style_backgroud_home, style_base_layout
 import base64
+from pathlib import Path
 
-if 'login_state' not in st.session_state:
-    st.session_state['login_state'] = None
+import streamlit as st
+
+from src.components.footer import footer_home
+from src.components.header import brand_header
+
+
+ROOT = Path(__file__).resolve().parents[2]
 
 
 def home_screen():
-
-    style_base_layout()
-    style_backgroud_home()
-    header_home()
-    col1, col2 = st.columns(2,gap="large")
-    def get_base64(path):
-        with open(path, "rb") as f:
-            return base64.b64encode(f.read()).decode()
-    
-    with col1:
-        st.markdown("""
-               <style>
-               .teacher{
-                   font-size:1.8rem;
-                   font-weight:800;
-                   color:orange;
-                   text-align:center;
-                   width:fit-content;
-                   margin-top:-40px;      
-                   margin-bottom:25px;    
-                   margin-left:auto;
-                   margin-right:auto;
-               }
-               </style>
-               """, unsafe_allow_html=True)
-       
-        st.markdown(
-            '<div class="teacher">I\'m Teacher</div>',
-            unsafe_allow_html=True
-        )
-        st.write("")
-        st.markdown(f"""
-            <div style="
-                display:flex;
-                justify-content:center;
-                margin-top:-40px;
-            ">
-                <img src="data:image/png;base64,{get_base64("img/teacher.png")}"
-                    width="350"
-                    style="
-                        filter: drop-shadow(60px 12px 25px rgba(0,0,0,0.30));
-                    ">
-            </div>
-            """, unsafe_allow_html=True)
-        st.write("")
-        # if st.button("Teacher Portal",icon=":material/arrow_outward:",icon_position='right'):
-        if st.button("Teacher Portal",icon=":material/arrow_outward:"):
-            st.session_state['login_state']='teacher'
-            st.rerun()
-    
-    with col2:
-        st.markdown("""
-                       <style>
-                       .teacher{
-                           font-size:1.8rem;
-                           font-weight:800;
-                           color:orange;
-                           text-align:center;
-                           width:fit-content;
-                           margin-top:-40px;      
-                           margin-bottom:25px;    
-                           margin-left:auto;
-                           margin-right:auto;
-                           
-                       }
-                       </style>
-                       """, unsafe_allow_html=True)
-               
-        st.markdown(
-            '<div class="teacher">I\'m Student</div>',
-            unsafe_allow_html=True
-        )
-        st.write("")
-        st.markdown(f"""
-                    <div style="
-                        display:flex;
-                        justify-content:center;
-                        margin-top:-40px;
-                    ">
-                        <img src="data:image/png;base64,{get_base64("img/student.png")}"
-                            width="350"
-                            style="
-                                filter: drop-shadow(40px 12px 25px rgba(0,0,0,0.28));
-                            ">
-                    </div>
-                    """, unsafe_allow_html=True)
-        st.write('')
-        if st.button("Student Portal",icon=":material/arrow_outward:"):
-            st.session_state['login_state'] = 'student'
-            st.rerun()
+    st.html(ROOT / "src" / "ui" / "home.css")
+    brand_header()
+    with st.container(key="portal_picker"):
+        teacher, student = st.columns(2, gap="large")
+        with teacher:
+            portal_card("Teacher", "teacher", "Manage subjects, take attendance, and review records.")
+        with student:
+            portal_card("Student", "student", "Join subjects and view your attendance.")
     footer_home()
+
+
+def portal_card(label, role, description):
+    image = base64.b64encode((ROOT / "img" / f"{role}.png").read_bytes()).decode("ascii")
+    with st.container(key=f"portal_{role}"):
+        st.html(
+            f'<h2 class="vv-portal-title">{label}</h2>'
+            f'<p class="vv-portal-description">{description}</p>'
+            f'<img class="vv-portal-image" src="data:image/png;base64,{image}" alt="">'
+        )
+        if st.button(
+            f"{label} Portal", icon=":material/arrow_forward:",
+            key=f"open_{role}", type="primary", width="stretch",
+        ):
+            st.session_state.login_state = role
+            st.rerun()

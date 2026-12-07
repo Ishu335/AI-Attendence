@@ -1,119 +1,95 @@
-import streamlit as st # type:ignore
-from src.components.header import header_dashboard
-from src.ui.base_layout import style_base_layout
-from src.ui.teacher_reg import teacher_reg_style
-from src.database.db import teacher_register,check_teacher_username,teacher_login
+from hmac import compare_digest
+
+import streamlit as st
+
+from src.components.header import brand_header
+from src.database.db import check_teacher_username, teacher_login, teacher_register, valid_password_length
 from src.screens.teacher_dashboard import teacher_dashboard_fun
-
-
+from src.ui.teacher_reg import access_layout
 
 
 def teacher_screen():
-    style_base_layout()
-    teacher_reg_style()
-
-    if 'teacher_data' in st.session_state:
+    if "teacher_data" in st.session_state:
         teacher_dashboard_fun()
+        return
 
-    else:
-        col1, col2 = st.columns([20,4])
-        with col1:
-            header_dashboard()
+    access_layout()
+    if st.button("Back to home", icon=":material/arrow_back:"):
+        st.session_state.login_state = None
+        st.session_state.pop("teacher_login_type", None)
+        st.rerun()
+    brand_header()
 
-        with col2:
-            if st.button("🏠 Home", width='stretch'):
-                st.session_state["login_state"] = None
-                st.rerun()
-
-        if (
-            'teacher_login_type' not in st.session_state
-            or st.session_state.teacher_login_type == "login"
-        ):
-            teacher_login_screen()
-
-        elif st.session_state.teacher_login_type == "register":
+    with st.container(border=True, key="teacher_access"):
+        if st.session_state.get("teacher_login_type") == "register":
             teacher_register_screen()
-
-
-
-def login_check(username,password):
-    if not username:
-        st.error("Enter the Username")
-        return False
-    elif not password:
-        st.error("Enter the Password")
-        return False
-    teacher= teacher_login(username,password)
-    if teacher:
-        st.session_state.user_role='teacher'
-        st.session_state.teacher_data=teacher
-        st.session_state.is_logged_in=True
-        return True
-    return False
-def register_check(username,name,password,confirm_password):
-    if not username:
-        return False,'Username is Missing'
-    elif not name:
-        return False,'Name is Missing'
-    elif not  password:
-        return False,'Password is Missing'
-    elif not confirm_password or confirm_password!=password:
-        return False,'Password and Confirm Password not matched'
-    if check_teacher_username(username):
-        return False,'Username already existing'
-    try:
-        teacher_register(username,password,name)
-        return True,"Sucessfuly Created Login Now"
-    except Exception as e:
-        return False,"Unexpected Error!"
-    
-def teacher_register_screen():
-    st.header("Register your Teacher Profile")
-    username = st.text_input("Username",placeholder="abhishek")
-    name = st.text_input("Full Name",placeholder="Abhishek Sharma")
-    password = st.text_input("Password",type="password")
-
-    confirm_password = st.text_input("Confirm Password", type="password")
-
-    col1, col2 = st.columns(2,gap="large")
-    with col1:
-        if st.button("👨‍🏫 Register Now",width='stretch'):
-            success,message=register_check(username,name,password,confirm_password)
-            if success:
-                st.toast(message)
-                import time as t 
-                t.sleep(2)
-                st.session_state.teacher_login_type="login"
-                st.rerun()
-            else:
-                st.error(message)
-    with col2:
-        if st.button("🔑 Login Instead",width='stretch'):
-            st.session_state.teacher_login_type="login"
-            st.rerun()
-
+        else:
+            teacher_login_screen()
 
 
 def teacher_login_screen():
-    st.header("Login to your Teacher Profile")
+    st.header("Teacher sign-in")
+    with st.form("teacher_sign_in"):
+        username = st.text_input("Username")
+        password = st.text_input("Password", type="password")
+        submitted = st.form_submit_button("Sign in", type="primary", width="stretch")
 
-    username = st.text_input("Username",placeholder="Example")
-    password = st.text_input("Password",placeholder="Example@123",type="password")
-
-    col1, col2 = st.columns(2,gap="large")
-    with col1:
-            if st.button("🔑 Login Instead",width='stretch'):
-                if login_check(username,password):
-                    st.toast("Welcome Teacher")
-                    import time
-                    time.sleep(2)
-                    st.rerun()
-                else:
-                    st.toast("User not exist")
-            
-    with col2:
-        if st.button("👨‍🏫 Register Now",width='stretch'):
-                st.session_state.teacher_login_type="register"
+    if submitted:
+        if not username.strip() or not password:
+            st.warning("Enter your username and password.")
+        else:
+            teacher = teacher_login(username.strip(), password)
+            if teacher:
+                st.session_state.teacher_data = teacher
+                st.session_state.user_role = "teacher"
+                st.session_state.is_logged_in = True
                 st.rerun()
-    
-    
+            st.error("The username or password is incorrect.")
+
+    if st.button("Create a teacher account", width="stretch"):
+        st.session_state.teacher_login_type = "register"
+        st.rerun()
+
+
+def teacher_register_screen():
+    st.header("Create a teacher account")
+    st.caption("Enter the registration code provided by your administrator.")
+    with st.form("teacher_registration"):
+        name = st.text_input("Full name")
+        username = st.text_input("Username")
+        password = st.text_input("Password", type="password")
+        confirmation = st.text_input("Confirm password", type="password")
+        code = st.text_input("Teacher registration code", type="password")
+        submitted = st.form_submit_button("Create account", type="primary", width="stretch")
+
+    if submitted:
+        message = register_teacher(name.strip(), username.strip(), password, confirmation, code)
+        if message:
+            st.error(message)
+        else:
+            st.session_state.teacher_login_type = "login"
+            st.toast("Account created. You can now sign in.")
+            st.rerun()
+
+    if st.button("Back to sign-in", width="stretch"):
+        st.session_state.teacher_login_type = "login"
+        st.rerun()
+
+
+def register_teacher(name, username, password, confirmation, code):
+    if not name or not username:
+        return "Enter your full name and a username."
+    if not valid_password_length(password):
+        return "Use a password between 8 and 72 UTF-8 bytes."
+    if password != confirmation:
+        return "The passwords do not match."
+    expected_code = st.secrets.get("TEACHER_REGISTRATION_CODE")
+    if not expected_code or not compare_digest(code.encode(), expected_code.encode()):
+        return "Enter a valid teacher registration code."
+    if check_teacher_username(username):
+        return "This username is already taken."
+    try:
+        teacher_register(username, password, name)
+    except Exception:
+        return "Your account could not be created. Please try again."
+    return None

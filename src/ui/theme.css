@@ -1,0 +1,42 @@
+:root {
+    --vv-banner: linear-gradient(115deg, #142a46 0%, #173e53 55%, #0b5d5a 100%);
+    --vv-banner-text: #f7fbff;
+    --vv-banner-muted: #c1e5e4;
+    --vv-accent: #08706b;
+    --vv-on-accent: #ffffff;
+    --vv-accent-ink: #07524d;
+    --vv-accent-surface: #dcefeb;
+    --vv-edge: color-mix(in srgb, currentColor 14%, transparent);
+}
+
+.stApp [data-testid="stHeader"] { background: transparent; }
+.stApp .block-container { padding-top: 3.75rem; }
+
+.vv-identity {
+    display: flex;
+    align-items: center;
+    gap: clamp(.8rem, 3vw, 1.25rem);
+    padding: clamp(1rem, 4vw, 2rem);
+    margin-bottom: .65rem;
+    border-radius: 1.25rem;
+    background: var(--vv-banner);
+    border: 1px solid var(--vv-edge);
+}
+.vv-identity img {
+    width: clamp(3rem, 10vw, 4.25rem);
+    aspect-ratio: 1;
+    border-radius: .9rem;
+    object-fit: cover;
+}
+.vv-identity h1 {
+    margin: 0;
+    padding: 0;
+    font-size: clamp(1.55rem, 4vw, 2.45rem);
+    line-height: 1.15;
+    color: var(--vv-banner-text);
+}
+.vv-identity p {
+    margin: .25rem 0 0;
+    font-size: .875rem;
+    color: var(--vv-banner-muted);
+}

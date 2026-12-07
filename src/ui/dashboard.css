@@ -1,0 +1,104 @@
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&family=Material+Symbols+Rounded&display=swap');
+
+.stApp:has(.vv-hero) {
+    font-family: "DM Sans", sans-serif;
+}
+.stApp:has(.vv-hero) .block-container {
+    max-width: 1120px;
+    padding: 3.75rem clamp(1rem, 4vw, 3.5rem) 4rem;
+}
+.stApp:has(.vv-hero) :is(h1,h2,h3) {
+    font-family: Manrope, "DM Sans", sans-serif;
+    letter-spacing: -.035em;
+}
+.stApp:has(.vv-hero) [class*="st-key-subject_card_"] {
+    border-color: var(--vv-edge);
+    border-radius: 1rem;
+}
+.vv-brand {
+    display: flex;
+    align-items: center;
+    gap: .6rem;
+    font: 800 1.25rem Manrope, sans-serif;
+    letter-spacing: -.035em;
+}
+.vv-brand .material-symbols-rounded {
+    display: grid;
+    place-items: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: .7rem;
+    background: var(--vv-accent);
+    color: var(--vv-on-accent);
+    font-size: 1.3rem;
+}
+.vv-hero {
+    min-height: 10.5rem;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    padding: clamp(1.3rem, 4vw, 2.5rem);
+    border-radius: 1.35rem;
+    background: var(--vv-banner);
+    border: 1px solid var(--vv-edge);
+}
+.vv-role {
+    color: var(--vv-banner-muted);
+    font-size: .8rem;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+}
+.stApp:has(.vv-hero) .vv-hero h1 {
+    color: var(--vv-banner-text);
+    font-size: clamp(1.85rem, 5vw, 3.25rem);
+    line-height: 1.12;
+    margin: .5rem 0 0;
+    padding: 0;
+    overflow-wrap: anywhere;
+}
+.vv-metrics {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+    gap: .85rem;
+}
+.vv-metric {
+    display: flex;
+    align-items: center;
+    gap: .9rem;
+    border: 1px solid var(--vv-edge);
+    border-radius: 1rem;
+    padding: 1rem 1.15rem;
+    box-shadow: 0 3px 12px #1e454b08;
+}
+.vv-metric .material-symbols-rounded {
+    display: grid;
+    place-items: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: 0 0 auto;
+    border-radius: .7rem;
+    background: var(--vv-accent-surface);
+    color: var(--vv-accent-ink);
+}
+.vv-metric-label { display: block; font-size: .85rem; }
+.vv-metric strong { display: block; font: 800 1.65rem Manrope, sans-serif; }
+.vv-subject { padding-bottom: .35rem; }
+.vv-subject h3 { font-size: 1.15rem; margin: 0; padding: .55rem 0 .25rem; overflow-wrap: anywhere; }
+.vv-subject-meta { font-size: .84rem; }
+.vv-subject-code {
+    display: inline-block;
+    color: var(--vv-accent-ink);
+    background: var(--vv-accent-surface);
+    padding: .2rem .55rem;
+    border-radius: .4rem;
+    font-size: .75rem;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+}
+.vv-subject-stats { display: flex; flex-wrap: wrap; gap: .45rem 1.2rem; margin-top: .8rem; font-size: .85rem; }
+.vv-subject progress { display: block; width: 100%; height: .45rem; margin-top: .65rem; accent-color: var(--vv-accent); }
+@media (max-width: 640px) {
+    .st-key-dashboard_header [data-testid="stHorizontalBlock"] { flex-wrap: nowrap; }
+    .st-key-dashboard_header [data-testid="stColumn"]:last-child { min-width: 7rem; }
+}

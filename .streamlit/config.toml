@@ -1,0 +1,21 @@
+[server]
+runOnSave = true
+
+[theme]
+base = "light"
+baseRadius = "medium"
+showWidgetBorder = true
+
+[theme.light]
+primaryColor = "#08706B"
+backgroundColor = "#FBF8F1"
+secondaryBackgroundColor = "#FFFFFF"
+textColor = "#1B2F45"
+borderColor = "#E4DED3"
+
+[theme.dark]
+primaryColor = "#08706B"
+backgroundColor = "#111B2A"
+secondaryBackgroundColor = "#1B293C"
+textColor = "#E5EDF5"
+borderColor = "#3A4D65"

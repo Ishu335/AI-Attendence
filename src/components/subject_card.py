@@ -1,51 +1,20 @@
-import streamlit as st # type:ignore
-def subject_card(name, code, section, stats=None, footer_callback=None):
-    html = f"""
-    <div style="
-        background: white;
-        border-left: 8px solid #EB459E;
-        padding: 25px;
-        border-radius: 20px;
-        border: 1px solid black;
-        margin-bottom: 20px;">
-        <h3 style="margin:0; color:#1e293b; font-size:1.5rem;">{name}</h3>
-        <p style="color:#64748b; margin:10px 0;">
-            Code:
-            <span style="
-                background:#E0E3FF;
-                color:#5865F2;
-                padding:2px 8px;
-                border-radius:5px;">
-                {code}
-            </span>
-        </p>
-        <p style="color:#64748b; margin:5px 0;">
-            Section: <b>{section}</b>
-        </p>
-    """
+from html import escape
 
-    if stats:
-        from textwrap import dedent
-        html += dedent("""
-        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
-        """)
+import streamlit as st
 
-        for icon, label, value in stats:
-            html += dedent(f"""
-            <div style="
-                background:#24292E;
-                padding:6px 12px;
-                border-radius:12px;
-                text-color:black;
-                font-size:0.9rem;
-            ">
-                {icon} <b>{value}</b> {label}
-            </div>
-            """)
 
-        html += "</div>"
-
-    st.markdown(html, unsafe_allow_html=True)
-
-    if footer_callback:
-        footer_callback()
+def subject_card(name, code, section, stats, action, *, subject_id, progress=None):
+    details = "".join(
+        f"<span><strong>{escape(str(value))}</strong> {escape(label)}</span>" for label, value in stats
+    )
+    progress_html = (
+        f'<progress max="100" value="{progress}" aria-label="Attendance rate ({progress}%)"></progress>'
+        if progress is not None else ""
+    )
+    with st.container(border=True, key=f"subject_card_{subject_id}"):
+        st.html(
+            f'<article class="vv-subject"><span class="vv-subject-code">{escape(str(code))}</span>'
+            f'<h3>{escape(str(name))}</h3><div class="vv-subject-meta">Section {escape(str(section))}</div>'
+            f'<div class="vv-subject-stats">{details}</div>{progress_html}</article>'
+        )
+        action()

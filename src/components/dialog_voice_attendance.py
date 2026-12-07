@@ -1,59 +1,50 @@
-import streamlit as st# type:ignore
-from src.pipline.voice_pipeline import process_bulk_audio
+from datetime import datetime, timezone
+
+import streamlit as st
+
+from src.components.attendace_result_dialog import stage_attendance
 from src.database.instance_db import supabase
-from datetime import datetime
-import pandas as pd
-from src.components.attendace_result_dialog import attendace_result_dialog
+from src.pipline.voice_pipeline import process_bulk_audio
 
 
 @st.dialog("Voice Attendance")
-def voice_attendance_dialog(selected_subject_id):
-    st.write("Record Audio of Student Saying I am Present. AI will recognize the Student Voice ")
+def voice_attendance_dialog(subject_id):
+    st.write("Record students answering the roll call one at a time.")
+    audio = st.audio_input("Record classroom audio")
+    if not st.button("Analyze Audio", width="stretch", type="primary", disabled=audio is None):
+        return
 
-    audio_data=None
-    audio_data=st.audio_input("Reacord Classroom Audio")
-
-    if st.button('Analyze Audio',width='stretch',type='primary'):
-        with st.spinner('Processing Audio Data...'):
-            enrolled_res=supabase.table('subject_students').select("*,students(*)").eq('subject_id',selected_subject_id).execute()
-            enrolled_students= enrolled_res.data
-
-            if not enrolled_students:
-                st.warning('No Students Enrolled in this Course')
-                return 
-        candidates_dict={
-            s['students']['student_id']:s['students']['voice_embedding']
-            for s in enrolled_students if s['students'].get('voice_embedding')
+    with st.spinner("Processing classroom audio..."):
+        response = (supabase.table("subject_students")
+                    .select("students(student_id,name,voice_embedding)")
+                    .eq("subject_id", subject_id).execute())
+        students = {
+            row["students"]["student_id"]: row["students"]
+            for row in response.data if row.get("students")
         }
-        if not candidates_dict:
-            st.error('No enrolled students have voice profiles registerd')
+        if not students:
+            st.warning("No students are enrolled in this subject.")
             return
-        
-        audio_bytes=audio_data.read()
-        detected_scores = process_bulk_audio(audio_bytes, candidates_dict)
+        candidates = {
+            student_id: student["voice_embedding"]
+            for student_id, student in students.items() if student["voice_embedding"]
+        }
+        try:
+            scores = process_bulk_audio(audio.getvalue(), candidates) if candidates else {}
+        except Exception:
+            st.error("Could not analyze the recording. Record clear speech and try again.")
+            return
 
-        results, attendance_to_log = [], []
-
-        current_timestamp= datetime.now().strftime("%Y-%m-%dT%H:%M:%S")
-
-        for node in enrolled_students:
-            student = node ['students']
-            print("\n\n\n Detected Score: ",detected_scores,"\n\n\n")
-            score=detected_scores.get(student['student_id'],0)
-            # score=detected_scores.get(student['student_id'],0,0)
-            is_present= bool(score > 0)
-            results.append({
-                    "Name": student ['name'],
-                    "ID": student ['student_id'],
-                    "Source": score if is_present else '-',
-                    "Status":"✔️ Present" if is_present else "❌ Absent"
-                })
-            attendance_to_log.append({
-                    'student_id': student ['student_id'], 'subject_id': selected_subject_id, 'timestamp': current_timestamp, 'is_present': bool(is_present)
-                })
-            st.session_state.voice_attendance_results=(pd.DataFrame(results),attendance_to_log)
-
-        if st.session_state.get('voice_attendance_results'):
-            st.divider()
-            df_results,logs=st.session_state.voice_attendance_results
-            attendace_result_dialog(df_results,logs)
+    timestamp = datetime.now(timezone.utc).isoformat()
+    rows, logs = [], []
+    for student_id, student in students.items():
+        score = scores.get(student_id)
+        rows.append({
+            "Name": student["name"],
+            "ID": student_id,
+            "Source": f"Voice score {score:.2f}" if score is not None else "No match" if student_id in candidates else "No voice profile",
+            "Status": "Present" if score is not None else None,
+        })
+        logs.append({"student_id": student_id, "subject_id": subject_id, "timestamp": timestamp})
+    stage_attendance(subject_id, rows, logs)
+    st.rerun()

@@ -1,0 +1,66 @@
+.st-key-portal_picker {
+    max-width: 54rem;
+    margin-inline: auto;
+}
+
+.st-key-portal_picker [data-testid="stHorizontalBlock"] {
+    gap: clamp(1rem, 4vw, 1.75rem);
+}
+
+.st-key-portal_teacher,
+.st-key-portal_student {
+    box-sizing: border-box;
+    min-width: 0;
+    padding: clamp(1rem, 3vw, 1.65rem);
+    border: 1px solid #dce2ee;
+    border-radius: 1.15rem;
+    background: #f7f8fe;
+    color: #1b2f45;
+}
+
+.st-key-portal_picker .vv-portal-title {
+    margin: 0;
+    padding: 0;
+    font-size: clamp(1.3rem, 3vw, 1.65rem);
+    font-weight: 800;
+    color: #1b2f45;
+}
+
+.st-key-portal_picker .vv-portal-description {
+    min-height: 2.6em;
+    margin: .35rem 0 0;
+    color: #41566f;
+}
+
+.vv-portal-image {
+    display: block;
+    width: 100%;
+    height: clamp(10rem, 24vw, 13rem);
+    margin: .4rem 0 0;
+    object-fit: contain;
+    filter: drop-shadow(5px 8px 12px #24274f26);
+}
+
+.st-key-portal_picker button[kind="primary"] {
+    min-height: 2.75rem;
+    padding-inline: .9rem;
+    border: 1px solid transparent;
+    border-radius: .65rem;
+    color: #fff;
+    background: var(--vv-accent);
+}
+
+.st-key-portal_picker button[kind="primary"]:hover {
+    color: #fff;
+    background: var(--vv-accent-ink);
+}
+
+.st-key-portal_picker button[kind="primary"]:focus-visible {
+    outline: 2px solid var(--vv-accent);
+    outline-offset: 3px;
+}
+
+@media (max-width: 620px) {
+    .st-key-portal_picker [data-testid="stHorizontalBlock"] { flex-wrap: wrap; }
+    .st-key-portal_picker [data-testid="stColumn"] { flex: 1 1 100%; }
+}

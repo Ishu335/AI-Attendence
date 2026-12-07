@@ -1,4 +1,5 @@
 import streamlit as st # type:ignore
+from pathlib import Path
 from src.screens.home  import home_screen
 from src.screens.teacher  import teacher_screen
 from src.screens.student  import student_screen
@@ -8,6 +9,7 @@ def main():
         page_title="VisionVoice - Smart Attendance Management System",
         page_icon="img/logo.png"
     )
+    st.html(Path(__file__).with_name("src") / "ui" / "theme.css")
 
     if "login_state" not in st.session_state:
         st.session_state.login_state = None
@@ -16,7 +18,6 @@ def main():
     join_code = st.query_params.get("join-code")
 
     if join_code:
-        st.session_state.pending_join_code = join_code
         st.session_state.login_state = "student"
 
     match st.session_state.login_state:

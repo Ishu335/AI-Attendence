@@ -1,11 +1,12 @@
 import streamlit as st #type:ignore
 import segno 
 import io
+from urllib.parse import urlencode
 
 @st.dialog('Share Subject')
 def share_subject_dialog(subject_name,subject_code):
     app_domain=st.secrets['DOMAIN_URL']
-    join_url=f"{app_domain}?join-code={subject_code}"
+    join_url = f"{app_domain}?{urlencode({'join-code': subject_code})}"
 
     st.markdown("### Scan to Join")
 

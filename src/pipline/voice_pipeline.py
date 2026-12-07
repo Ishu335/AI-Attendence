@@ -41,36 +41,25 @@ def identify_speaker(new_embedding,candidates_dict,threshold=0.65):
 
 
 def process_bulk_audio(audio_bytes, candidates_dict, threshold=0.55):
-    try:
-        encoder = load_voice_encoder()
-        audio, sr = librosa.load(io.BytesIO(audio_bytes), sr=16000)
-        segments = librosa.effects.split(audio, top_db=30)
+    audio, sample_rate = librosa.load(io.BytesIO(audio_bytes), sr=16000)
+    if not audio.size or not np.any(audio):
+        raise ValueError("The recording contains no audio.")
 
-        identify_results = {}
+    encoder = load_voice_encoder()
+    results = {}
+    analyzed = False
+    for start, end in librosa.effects.split(audio, top_db=30):
+        if end - start < sample_rate * 0.5:
+            continue
+        wav = preprocess_wav(audio[start:end])
+        if not wav.size:
+            continue
+        analyzed = True
+        embedding = encoder.embed_utterance(wav)
+        student_id, score = identify_speaker(embedding, candidates_dict, threshold)
+        if student_id is not None:
+            results[student_id] = max(score, results.get(student_id, score))
 
-        for start, end in segments:
-            if (end - start) < sr * 0.5:
-                continue
-
-            segment_audio = audio[start:end]
-            wav = preprocess_wav(segment_audio)
-            embedding = encoder.embed_utterance(wav)
-
-            sid, score = identify_speaker(embedding, candidates_dict, threshold)
-
-            if sid:
-                if sid not in identify_results or score > identify_results[sid]:
-                    identify_results[sid] = score
-
-        return identify_results   # Always returns a dictionary
-
-    except Exception as e:
-        st.write("Bulk process Error:", e)
-        return {}
-
-
-
-
-
-
-
+    if not analyzed:
+        raise ValueError("The recording contains no usable speech segments.")
+    return results

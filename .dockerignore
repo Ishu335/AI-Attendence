@@ -2,5 +2,11 @@
 __pycache__
 .git
 .vscode
+**/.streamlit/**
+!.streamlit/config.toml
+.env
+.env.*
+**/.env
+**/.env.*
 *.pyc
 

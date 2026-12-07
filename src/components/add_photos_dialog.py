@@ -1,40 +1,29 @@
-import streamlit as st # type: ignore
+import streamlit as st
 from PIL import Image
-import time
-@st.dialog("Capature or Upload Photos")
-def add_photos_dialog():  
-    st.write("Add Classroom photos to Scan For Attendance")
-    if 'photo_tab' not in st.session_state:
-        st.session_state.photo_tab='camera'
-    t1,t2=st.columns(2)
-    with t1:
-        type_camera='primary' if st.session_state.photo_tab=='camera'else 'tertiary'
-        if st.button("Camera",type=type_camera,width='stretch'):
-            st.session_state.photo_tab='camera'
-        
-    with t2:
-        type_camera='primary' if st.session_state.photo_tab=='upload'else 'tertiary'
-        if st.button("Uplod Photos",type=type_camera,width='stretch'):
-            st.session_state.photo_tab='upload'
 
 
-    if st.session_state.photo_tab=='camera':
-        cam_photo=st.camera_input('Take Snapshot',key='dialog_cam')
-        if cam_photo:
-            st.session_state.attendance_images.append(Image.open(cam_photo))
-            st.toast("Photo Captured")
-            st.rerun()
-    
-    if st.session_state.photo_tab=='upload':
-        upload_files=st.file_uploader('Choose Image File',type=['jpg','jpeg','png'],accept_multiple_files=True,key='dialog_upload')
+@st.dialog("Add classroom photos")
+def add_photos_dialog():
+    st.caption("Use clear photos where students’ faces are visible.")
+    source = st.radio("Photo source", ["Upload files", "Use camera"], horizontal=True)
+    if source == "Upload files":
+        photos = st.file_uploader(
+            "Classroom photos", type=["jpg", "jpeg", "png"], accept_multiple_files=True,
+        )
+    else:
+        photo = st.camera_input("Take a classroom photo")
+        photos = [photo] if photo else []
 
-        if upload_files:
-            for f in upload_files:
-                st.session_state.attendance_images.append(Image.open(f))
-            st.toast('Photo Uploaded Successfully')
-            time.sleep(1)
-            st.rerun()
+    if st.button("Add to attendance", type="primary", width="stretch", disabled=not photos):
+        try:
+            images = []
+            for photo in photos:
+                with Image.open(photo) as image:
+                    images.append(image.convert("RGB"))
+        except (OSError, ValueError):
+            st.error("A photo could not be opened. Remove it and try again.")
+            return
 
-    st.divider()
-    if st.button("Done",type='primary',width='stretch'):
+        st.session_state.attendance_images.extend(images)
+        st.toast(f"Added {len(images)} " + ("photo" if len(images) == 1 else "photos"))
         st.rerun()

@@ -1,53 +1,47 @@
-import streamlit as st #type:ignore
-from src.components.header import header_dashboard
-from src.components.tacher_tab import tacher_tab_atake_attendance,tacher_tab_attendance_records,tacher_tab_manage_subjects
-from src.ui.base_layout import  style_base_layout
+import streamlit as st
 
-# style_base_layout()
+from src.components.attendace_result_dialog import clear_attendance_review
+from src.components.subject_dialog import get_teacher_subject
+from src.components.tacher_tab import (
+    tacher_tab_atake_attendance,
+    tacher_tab_attendance_records,
+    tacher_tab_manage_subjects,
+)
+from src.ui.dashboard import dashboard_header, dashboard_metrics
+
+
 def teacher_dashboard_fun():
-    teacher_data = st.session_state.teacher_data
-    c1, c2 = st.columns ([8,4], vertical_alignment='center', gap='xlarge')
-    with c1:
-        header_dashboard()
-    with c2:
-        if st.button("Logout", type='secondary', key='loginbackbtn', shortcut="control+backspace"):
-            st.session_state ['is_logged_in'] = False
-            del st.session_state.teacher_data
-            st.rerun()
-            st.space()
+    teacher = st.session_state.teacher_data
+    dashboard_header("Teacher", teacher.get("name"), logout_teacher)
+    with st.spinner("Loading your subjects"):
+        subjects = get_teacher_subject(teacher["teacher_id"])
+    dashboard_metrics([
+        ("menu_book", "Subjects", len(subjects)),
+        ("group", "Total enrollments", sum(subject["total_students"] for subject in subjects)),
+        ("event_available", "Recorded sessions", sum(subject["total_classes"] for subject in subjects)),
+    ])
 
-
-    if "current_teacher_tab" not in st.session_state:
-        st.session_state.current_teacher_tab = 'take_attendance'
-
-    tab1, tab2, tab3 = st.columns([1, 1, 1])
-    st.markdown("""
-        <style>
-        div.stButton > button {
-            width: 202px;
-        }
-        </style>
-        """, unsafe_allow_html=True)
-    with tab1:
-        type1='primary' if st.session_state.current_teacher_tab == 'take_attendance' else 'tertiary' 
-        if st.button('Take Attendance', type=type1,icon= ':material/ar_on_you:'):
-            st.session_state.current_teacher_tab = 'take_attendance'
+    pages = {
+        "take_attendance": ("Take Attendance", ":material/fact_check:"),
+        "manage_subjects": ("Manage Subjects", ":material/menu_book:"),
+        "attendance_records": ("Attendance Records", ":material/history:"),
+    }
+    current = st.session_state.get("current_teacher_tab", "take_attendance")
+    for column, (page, (label, icon)) in zip(st.columns(3), pages.items()):
+        if column.button(label, icon=icon, width="stretch", type="primary" if page == current else "secondary"):
+            st.session_state.current_teacher_tab = page
             st.rerun()
 
-    with tab2:
-        type2='primary' if st.session_state.current_teacher_tab == 'manage_subjects' else 'tertiary' 
-        if st.button('Manage Subjects',  type=type2, icon= ':material/book_ribbon:'):
-            st.session_state.current_teacher_tab = 'manage_subjects'
-            st.rerun()
-    with tab3:
-        type3='primary' if st.session_state.current_teacher_tab == 'attendance_records' else 'tertiary' 
-        if st.button('Attendance Records',   type=type3,icon= ':material/cards_stack:'):
-            st.session_state.current_teacher_tab = 'attendance_records'
-            st.rerun()
-
-    if  st.session_state.current_teacher_tab == 'attendance_records':
+    if current == "attendance_records":
         tacher_tab_attendance_records()
-    elif  st.session_state.current_teacher_tab == 'manage_subjects':
-        tacher_tab_manage_subjects()
-    elif st.session_state.current_teacher_tab == 'take_attendance' :
-        tacher_tab_atake_attendance()
+    elif current == "manage_subjects":
+        tacher_tab_manage_subjects(subjects)
+    else:
+        tacher_tab_atake_attendance(subjects)
+
+
+def logout_teacher():
+    clear_attendance_review()
+    st.session_state.pop("current_teacher_tab", None)
+    st.session_state.is_logged_in = False
+    del st.session_state.teacher_data
