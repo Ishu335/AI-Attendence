@@ -1,6 +1,12 @@
 # VisionVoice Attendance
 
+[![Python](https://img.shields.io/badge/Python-3.11-3776AB?logo=python&logoColor=white)](https://www.python.org/)
+[![Streamlit](https://img.shields.io/badge/Streamlit-1.58.0-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
+[![InsightFace](https://img.shields.io/badge/Face%20Recognition-InsightFace-blue)](https://github.com/deepinsight/insightface)
+[![Supabase](https://img.shields.io/badge/Database-Supabase-3ECF8E?logo=supabase&logoColor=white)](https://supabase.com/)
 Classroom attendance from photos and recorded roll calls, with teacher review before records are saved. Teachers manage subjects and enrollment. Students sign in by face and see their attendance in a separate dashboard.
+
+[Live demo](https://visionvoice-ai-main.streamlit.app/) · [Source repository](https://github.com/Ishu335/AI-Attendence)
 
 **Topics** `python` · `streamlit` · `supabase` · `docker` · `attendance-management` · `face-recognition` · `speaker-recognition` · `qr-code`
 
@@ -99,6 +105,7 @@ To switch between the cream light theme and dark mode, open **⋮ → Settings �
 │   ├── pipline/            # Face and voice recognition pipelines
 │   └── ui/                 # Shared layouts and CSS
 ├── img/                    # Logo and portal illustrations
+├── screen_short/           # Screenshots from an earlier interface
 ├── supabase/
 │   └── schema.sql          # Tables, indexes, and access controls
 ├── tests/
@@ -122,3 +129,21 @@ docker compose config --quiet
 ```
 
 The tests use mocked database operations and recognition inputs where needed. Check face and voice accuracy in your classroom before relying on automated suggestions for official attendance.
+
+## Screenshots
+
+These repository screenshots show an earlier version of the interface.
+
+- [Screenshot 1](screen_short/Screenshot%202026-06-23%20200437.png)
+- [Screenshot 2](screen_short/Screenshot%202026-06-23%20200535.png)
+- [Screenshot 3](screen_short/Screenshot%202026-06-23%20200601.png)
+
+## Biometric data
+
+VisionVoice stores face embeddings and optional voice embeddings in Supabase. Obtain informed consent, restrict database access, and establish retention and deletion procedures before using real student data. Review model suggestions before recording attendance. Face sign-in has no liveness check.
+
+## Contributing
+
+Fork the repository, create a feature branch, and open a pull request describing the changes and the tests you ran.
+
+Project maintained by [Ishu335](https://github.com/Ishu335).
